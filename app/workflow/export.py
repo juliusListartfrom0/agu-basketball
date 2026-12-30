@@ -193,7 +193,7 @@ def _tables(snapshot):
     # Aliases can be reconciled without printing any private account IDs.
     slots = {p: f"P{n:03d}" for n, p in enumerate(sorted(r["players"]), 1)}
     players = [
-        dict(player=slots[k], actor=[a for a, p in r["bindings"].items() if p == k], **v)
+        dict(player=slots[k], actor=[a for a in r["actors"] if r["bindings"].get(a) == k], **v)
         for k, v in r["players"].items()
     ]
     return {
@@ -330,6 +330,8 @@ def export_review(store, snapshot: Snapshot, candidates: CandidateMinutes | None
             hashlib.sha256(p.read_bytes()).hexdigest() + "  " + p.name + "\n" for p in sorted(stage.iterdir())
         )
         (stage / "SHA256SUMS").write_text(manifest, encoding="utf-8")
+        for file in stage.iterdir():
+            file.chmod(0o600)
         stage.rename(target)
     return dict(
         revision=snapshot.revision,

@@ -43,6 +43,14 @@ def archive(tmp_path_factory):
     return root / BASE
 
 
+def test_portable_document_links(archive):
+    for doc in archive.rglob("*.md"):
+        for dest in re.findall(r"\]\(([^)]+)\)", doc.read_text(encoding="utf-8")):
+            if "://" not in dest:
+                target = (doc.parent / dest.split("#")[0]).resolve()
+                assert target.is_relative_to(archive) and target.is_file(), (doc.name, dest)
+
+
 def test_archive_inventory_and_reference(archive):
     sums = (archive / "SHA256SUMS").read_text().splitlines()
     for line in sums:
@@ -192,3 +200,24 @@ def test_all_local_tools_in_extracted_archive(archive):
     from workflow_archive_smoke import smoke
 
     smoke(archive)
+
+
+def test_incomplete_skill_bundle_fails_before_install(archive, tmp_path):
+    root = shutil.copytree(archive, tmp_path / "partial copy")
+    media, state = tmp_path / "media", tmp_path / "state"
+    media.mkdir()
+    args = ("install", "--prepare-only", "--media", str(media), "--state", str(state))
+    skills = root / ".agents/skills"
+    (skills / "agu-cloudbase-handoff/SKILL.md").unlink()
+    cli(root, tmp_path, "doctor")
+    failure = cli(root, tmp_path, *args, "--with-handoff", check=False)
+    assert failure.returncode and "agu-cloudbase-handoff" in failure.stderr and not state.exists()
+    cli(root, tmp_path, *args)
+    (manifest,) = state.rglob("mcp.json")
+    if os.name == "posix":
+        assert manifest.stat().st_mode & 0o077 == 0
+    (skills / "agu-stat-audit/SKILL.md").write_bytes(b"")
+    for command in [("doctor",), args]:
+        failure = cli(root, tmp_path, *command, check=False)
+        assert failure.returncode and "agu-stat-audit" in failure.stderr and ".agents" in failure.stderr
+    assert len(list(state.iterdir())) == 1

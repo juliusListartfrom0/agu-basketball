@@ -124,6 +124,7 @@ def verify(state: Path, media: Path, game: str, output: Path, final_score=None, 
         (stage / "comparison.json").write_text(
             json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
         )
+        (stage / "comparison.json").chmod(0o600)
         stage.rename(output)
     return result
 
@@ -141,15 +142,25 @@ def main():
     cfg = Settings(_env_file=None)
     if not cfg.media_root or not cfg.workflow_root:
         parser.error("set BASKETBALL_MEDIA_ROOT and BASKETBALL_WORKFLOW_ROOT")
-    result = verify(
-        Path(cfg.workflow_root).resolve(),
-        Path(cfg.media_root).resolve(),
-        args.game,
-        args.output,
-        args.final_score,
-        json.loads(args.reference.read_text(encoding="utf-8")) if args.reference else None,
-        CandidateMinutes.model_validate_json(args.candidates.read_bytes()) if args.candidates else None,
-    )
+    try:
+        reference = json.loads(args.reference.read_text(encoding="utf-8")) if args.reference else None
+        if args.reference and not isinstance(reference, dict):
+            parser.error("--reference requires a box_score JSON object")
+        candidates = CandidateMinutes.model_validate_json(args.candidates.read_bytes()) if args.candidates else None
+    except (ValueError, OSError):
+        parser.error("Check --reference and --candidates files, permissions and JSON schemas.")
+    try:
+        result = verify(
+            Path(cfg.workflow_root).expanduser().resolve(),
+            Path(cfg.media_root).expanduser().resolve(),
+            args.game,
+            args.output,
+            args.final_score,
+            reference,
+            candidates,
+        )
+    except (OSError, ValueError, sqlite3.Error):
+        parser.error("Check the game, private ledger and media roots. Use a new, separate output directory.")
     print(json.dumps(result, ensure_ascii=False))
     if result["reference_differences"] or result["independent_recount_differences"]:
         return 1

@@ -3,6 +3,7 @@
 
 import argparse
 import json
+import os
 import shutil
 import sys
 from pathlib import Path
@@ -20,11 +21,26 @@ HANDOFF_SKILL = "agu-cloudbase-handoff"
 
 def dump(path, value):
     path.parent.mkdir(exist_ok=True, parents=True)
-    with path.open("x", encoding="utf-8") as handle:
+    fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as handle:
         json.dump(value, handle, indent=2)
 
 
+def skill_sources(with_handoff: bool = False) -> dict[str, Path]:
+    sources = {}
+    for skill in LOCAL_SKILLS + ((HANDOFF_SKILL,) if with_handoff else ()):
+        source = ROOT / ".agents/skills" / skill / "SKILL.md"
+        if source.is_file() and source.resolve() == source:
+            header, separator, body = source.read_text(encoding="utf-8").partition("\n---\n")
+            if separator and f"name: {skill}" in header.splitlines() and body.strip():
+                sources[skill] = source
+                continue
+        raise ValueError(f"Missing or incomplete {skill}. Restore the hidden .agents folder from the same package.")
+    return sources
+
+
 def build(destination: Path, media: Path, state: Path, with_handoff: bool = False):
+    sources = skill_sources(with_handoff)
     media, state = local_roots(media, state)
     if destination.exists() or destination.resolve().is_relative_to(media):
         raise ValueError("specify a new destination outside the media root")
@@ -51,10 +67,10 @@ def build(destination: Path, media: Path, state: Path, with_handoff: bool = Fals
     dump(package / "plugin.json", identity)
     dump(package / ".codex-plugin/plugin.json", {**identity, "skills": "./skills/", "mcpServers": "./mcp.json"})
     dump(package / "mcp.json", {"mcpServers": servers})
-    for skill in LOCAL_SKILLS + ((HANDOFF_SKILL,) if with_handoff else ()):
+    for skill, source in sources.items():
         dest = package / "skills" / skill
         dest.mkdir(parents=True)
-        shutil.copyfile(ROOT / ".agents/skills" / skill / "SKILL.md", dest / "SKILL.md")
+        shutil.copyfile(source, dest / "SKILL.md")
     dump(
         destination / ".agents/plugins/marketplace.json",
         {

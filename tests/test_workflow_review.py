@@ -29,7 +29,8 @@ def test_model_score_is_pseudonymous_and_still_verifiable(game, tmp_path):
     token = game.claim("g")["claim"]
     rev = game.commit(token, review(game.evidence(token), fact(value=2, outcome="made", actor="a")))
     rev = game.bind("g", rev, "home", "a", "private_acct", "private_binding_note")
-    game.bind("g", rev, "home", "unused", "unused_acct", "private_binding_note")
+    rev = game.bind("g", rev, "home", "unused", "unused_acct", "private_binding_note")
+    game.bind("g", rev, "home", "unused_alias", "private_acct", "private_binding_note")
     result = call(game, "box_score", game="g")
     assert "private_acct" not in json.dumps(result)
     assert "unused_acct" not in json.dumps(result)
@@ -38,6 +39,14 @@ def test_model_score_is_pseudonymous_and_still_verifiable(game, tmp_path):
     assert draft["rows"][0]["playerId"] == "private_acct"
     assert "unused_acct" not in json.dumps(draft)
     assert "private_binding_note" not in json.dumps(draft)
+    assert "unused_alias" not in json.dumps([result, draft])
+    directory = Path(export_review(game, Snapshot(game, "g"))["path"]).parent
+    for name in ("audit.json", "index.html", "players.csv"):
+        text = (directory / name).read_text(encoding="utf-8")
+        assert "home/a" in text
+        assert "unused_alias" not in text and "private_acct" not in text
+    if os.name == "posix":
+        assert all(file.stat().st_mode & 0o077 == 0 for file in directory.iterdir())
     assert (
         verify(game.root, game.media, "g", tmp_path.parent / (tmp_path.name + "-out"), reference=result)[
             "reference_differences"
@@ -164,3 +173,19 @@ def test_release_rejects_unreviewed_media_and_private_rosters(name, content):
 
     with pytest.raises(ValueError):
         validate_public_inputs({name: content, "requirements.txt": b""})
+
+
+@pytest.mark.parametrize("option", ["--reference", "--candidates"])
+def test_verifier_rejects_invalid_private_input(option, tmp_path, monkeypatch, capsys):
+    from scripts.verify_workflow_copy import main
+
+    data = tmp_path / "private_input.json"
+    data.write_text('["private_note"]')
+    monkeypatch.setenv("BASKETBALL_MEDIA_ROOT", str(tmp_path))
+    monkeypatch.setenv("BASKETBALL_WORKFLOW_ROOT", str(tmp_path / "state"))
+    monkeypatch.setattr("sys.argv", ["verify", "g", "output", option, str(data)])
+    with pytest.raises(SystemExit) as exc:
+        main()
+    error = capsys.readouterr().err
+    assert exc.value.code == 2 and option in error
+    assert "private_note" not in error and "private_input" not in error and str(tmp_path) not in error

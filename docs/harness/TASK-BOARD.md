@@ -16,7 +16,7 @@ Run these commands from a clean Git checkout.
 
 ```sh
 uv sync --locked --extra codex
-.venv/bin/python scripts/check_public_tree.py
+.venv/bin/python scripts/check_public_tree.py --history
 .venv/bin/python -m ruff check app scripts tests
 .venv/bin/python -m pytest -q -rs
 node --test tests/handoff/test.js
@@ -28,10 +28,22 @@ recovery, packaging, private exports, and optional handoff contracts. Review
 every skip. A synthetic run cannot establish independent game accuracy.
 The CI workflow builds and tests the package. No publication step is defined.
 
+## Final candidate review
+
+The automated checks cover an alias shared by multiple tracks, private file
+modes, invalid verification input, incomplete Skill copies, documentation
+links, JSON examples, and removed historical assets. Use the synthetic demo
+and an isolated Codex profile. Check that the original ledger is preserved on
+uninstall. Test portable installation on Ubuntu and Windows. The macOS runner
+remains excluded. This review does not authorize publishing.
+
 ## Review before sharing
 
 - Review every change to PUBLIC_FILES.txt. Check staged bytes and all Git
-  revisions separately. The current tree check cannot clear older history.
+  revisions in a full clone. The history check covers locally reachable
+  commits and detects removed files, disallowed contact addresses and common
+  private configuration patterns. Inspect author names and free text manually.
+  A passing scan cannot establish consent or guarantee absence of private data.
 - Keep only source, documentation, dependency metadata and synthetic tests.
   Create all example footage in temporary storage at run time.
 - Exclude local paths, account identifiers, credentials, notebooks, weights,

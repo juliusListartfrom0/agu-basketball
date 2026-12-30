@@ -101,11 +101,10 @@ def same_market(current: Path, expected: Path):
 
 def install(args):
     from app.config import Settings
-    from scripts.build_workflow_plugin import ROOT, build
+    from scripts.build_workflow_plugin import build, skill_sources
 
     cfg = Settings(_env_file=None)
-    if not (ROOT / ".agents/skills/agu-video-review/SKILL.md").is_file():
-        raise ValueError("install from the AGU source checkout or portable ZIP with its skills")
+    skill_sources(args.with_handoff)
     media, state = local_roots(
         args.media if args.media is not None else cfg.media_root,
         args.state if args.state is not None else cfg.workflow_root,
@@ -135,8 +134,10 @@ def main():
     parser = argparse.ArgumentParser(prog="agu-workflow")
     parser.add_argument("--version", action="version", version=PLUGIN_VERSION)
     commands = parser.add_subparsers(dest="command")
-    for name in ("local", "handoff", "doctor", "uninstall"):
-        commands.add_parser(name)
+    commands.add_parser("local", help="serve local review tools over stdio (default)")
+    commands.add_parser("handoff", help="serve the optional operator tools over stdio")
+    commands.add_parser("doctor", help="check dependencies, local Skills and Codex CLI availability")
+    commands.add_parser("uninstall", help="remove Codex registration and keep local data")
     setup = commands.add_parser("install", help="register a private marketplace in the current Codex profile")
     setup.add_argument("--media", help="directory of authorized footage")
     setup.add_argument("--state", help="separate persistent directory for private review data")
@@ -151,6 +152,9 @@ def main():
             return
         info = diagnose()
         if args.command == "doctor":
+            from scripts.build_workflow_plugin import skill_sources
+
+            info["skills"] = list(skill_sources())
             print(json.dumps(info))
         elif args.command == "install":
             install(args)
