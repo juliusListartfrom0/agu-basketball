@@ -1,0 +1,25 @@
+[project]
+name = "agu-basketball"
+version = "0.3.0"
+description = "Local basketball video review skills and MCP tools for Codex"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+license = "MIT"
+dependencies = ["pydantic>=2,<3", "pydantic-settings>=2,<3"]
+
+[project.optional-dependencies]
+codex = ["Pillow", "av>=19.0.2,<20", "mcp>=1.23,<2", "httpx>=0.27,<1"]
+ocr = ["rapidocr-onnxruntime==1.4.4", "opencv-python<5"]
+
+[dependency-groups]
+dev = ["pytest", "jsonschema", "numpy", "opencv-python<5", "ruff"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 120
