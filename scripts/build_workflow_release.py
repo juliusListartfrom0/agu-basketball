@@ -27,6 +27,9 @@ BASE = f"{NAME}-{PLUGIN_VERSION}"
 FILES = [
     "LICENSE",
     "THIRD_PARTY_NOTICES.md",
+    "README.en.md",
+    "docs/install.en.md",
+    "docs/install.zh-CN.md",
     "docs/workflow-tools.md",
     "app/__init__.py",
     "app/config.py",

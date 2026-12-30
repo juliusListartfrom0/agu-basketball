@@ -51,7 +51,7 @@ The verifier reads the game from a copy, writes `comparison.json` and a private 
 
 ## Optional handoff
 
-The separate `agu-handoff` server requires `install --with-handoff`, an existing ledger, and the three operator environment variables described in the [installation guide](../README.md). Configure a fixed HTTPS gateway without embedded credentials, queries or fragments. Supply credentials only at runtime. Check the environment, authorization and deployed contract before use.
+The separate `agu-handoff` server requires `install --with-handoff`, an existing ledger, and the three operator environment variables described in the [installation guide](install.en.md#optional-handoff). Configure a fixed HTTPS gateway without embedded credentials, queries or fragments. Supply credentials only at runtime. Check the environment, authorization and deployed contract before use.
 
 - `find_matches` and `match_roster` request candidates. A date or roster entry alone cannot confirm participation.
 - `save_private_draft` sends a private draft when explicitly authorized. It includes match ID, date, team names, score, account IDs for credited actors, actor labels, statistics, event records, coverage, source and evidence digests. It omits recordings, local paths, event reasons and binding notes. Use opaque identifiers even in drafts.

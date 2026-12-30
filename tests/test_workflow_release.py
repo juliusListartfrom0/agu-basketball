@@ -47,8 +47,25 @@ def test_portable_document_links(archive):
     for doc in archive.rglob("*.md"):
         for dest in re.findall(r"\]\(([^)]+)\)", doc.read_text(encoding="utf-8")):
             if "://" not in dest:
-                target = (doc.parent / dest.split("#")[0]).resolve()
+                path, _, fragment = dest.partition("#")
+                target = (doc.parent / path).resolve() if path else doc
                 assert target.is_relative_to(archive) and target.is_file(), (doc.name, dest)
+                if fragment:
+                    text = target.read_text(encoding="utf-8")
+                    anchors = set(re.findall(r'<a name="([^"]+)"', text))
+                    for title in re.findall(r"^#+ (.+)$", text, re.M):
+                        anchors.add(re.sub(r"[^\w -]", "", title.lower()).replace(" ", "-"))
+                    assert fragment in anchors, (doc.name, dest)
+
+
+def test_bilingual_quick_start_commands_match(archive):
+    def commands(name):
+        text = (archive / name).read_text(encoding="utf-8")
+        return re.findall(r"```(sh|powershell)\n(.*?)\n```", text, re.S)
+
+    for zh, en in [("README.md", "README.en.md"), ("docs/install.zh-CN.md", "docs/install.en.md")]:
+        blocks = commands(zh)
+        assert blocks and blocks == commands(en), (zh, en)
 
 
 def test_archive_inventory_and_reference(archive):

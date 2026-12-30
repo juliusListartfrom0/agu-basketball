@@ -37,6 +37,14 @@ and an isolated Codex profile. Check that the original ledger is preserved on
 uninstall. Test portable installation on Ubuntu and Windows. The macOS runner
 remains excluded. This review does not authorize publishing.
 
+## First-run documentation
+
+Keep the Chinese and English quick starts aligned. Check the full source
+and portable ZIP from separate clean directories. Verify the demo before
+registering in an isolated Codex profile. Confirm that the new documents,
+local links and section anchors survive packaging. The published v0.3.0
+archive remains unchanged. No service or inference changes are involved.
+
 ## Review before sharing
 
 - Review every change to PUBLIC_FILES.txt. Check staged bytes and all Git

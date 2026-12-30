@@ -8,6 +8,7 @@
 CONTRIBUTING.md
 LICENSE
 PUBLIC_FILES.txt
+README.en.md
 README.md
 THIRD_PARTY_NOTICES.md
 app/__init__.py
@@ -45,6 +46,8 @@ app/workflow/store.py
 app/workflow/tools.py
 app/workflow/transport.py
 docs/harness/TASK-BOARD.md
+docs/install.en.md
+docs/install.zh-CN.md
 docs/workflow-tools.md
 pyproject.toml
 scripts/__init__.py
